@@ -13,6 +13,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import ca.gregoirepainchaud.pixelbridge.appel.AppelBlocView
 import ca.gregoirepainchaud.pixelbridge.commun.PreferencesApp
 import ca.gregoirepainchaud.pixelbridge.gestion.PontFile
 import org.json.JSONArray
@@ -64,6 +65,9 @@ class OreilleActivity : Activity() {
     private lateinit var defilementTranscript: ScrollView
     private lateinit var vueTranscript: TextView
     private lateinit var boutonEcoute: Button
+    // Bloc « Assistant d'appel » (0.20, étape 1 — preuve de
+    // capture) : vit au bas de cet écran, sous le transcript.
+    private lateinit var blocAppel: AppelBlocView
     private val prefs by lazy { PreferencesApp.prefs(this) }
 
     // Phase courante publiée par le service (lue dans son fichier
@@ -80,6 +84,7 @@ class OreilleActivity : Activity() {
     private val ticEtat = object : Runnable {
         override fun run() {
             lireEtatService()
+            if (::blocAppel.isInitialized) blocAppel.rafraichir()
             horloge.postDelayed(this, 500)
         }
     }
@@ -111,6 +116,8 @@ class OreilleActivity : Activity() {
             addView(vueTranscript)
         }
         racine.addView(defilementTranscript)
+        blocAppel = AppelBlocView(this)
+        racine.addView(blocAppel)
         boutonEcoute = Button(this).apply {
             text = "👂 Écouter"
             textSize = 22f
@@ -122,6 +129,7 @@ class OreilleActivity : Activity() {
         }
         racine.addView(boutonEcoute)
         setContentView(racine)
+        blocAppel.demarrer()
 
         WhisperEngine.erreurBibliotheque()?.let {
             poserMessageLocal("ERREUR bibliothèque native : $it")
@@ -168,6 +176,7 @@ class OreilleActivity : Activity() {
 
     override fun onDestroy() {
         horloge.removeCallbacks(ticEtat)
+        if (::blocAppel.isInitialized) blocAppel.arreter()
         moteurRelecture.free()
         super.onDestroy()
     }

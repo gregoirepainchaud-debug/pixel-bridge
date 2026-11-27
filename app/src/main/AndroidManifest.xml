@@ -35,6 +35,15 @@
          et lance son propre installateur (bouton « Mettre à jour »
          dans l'onglet Réglages de Gestion). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Assistant d'appel (0.20, étape 1 — preuve de capture) :
+         l'épreuve affiche sa progression en bannière par-dessus
+         l'app d'appel (SYSTEM_ALERT_WINDOW, accordée par
+         Grégoire dans les réglages système) et roule en service
+         d'avant-plan de type specialUse pendant les 8 secondes
+         du test. La capture elle-même vit dans le processus
+         Shizuku (identité shell), pas dans l'app. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <application
         android:name=".GestionApp"
@@ -113,6 +122,32 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+
+        <!-- Assistant d'appel (0.20, étape 1) : l'épreuve de
+             capture — 8 secondes de VOICE_CALL via Shizuku,
+             diagnostic de flux muet, relecture de l'extrait.
+             Avant-plan specialUse, bannière overlay par-dessus
+             l'appel en cours. Aucun branchement Gemini à cette
+             étape (les signaux en direct sont l'étape 2). -->
+        <service
+            android:name=".appel.CaptureAppelService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Proves call-audio capture for the on-call assistant (step 1 test)" />
+        </service>
+
+        <!-- Point d'entrée du serveur Shizuku dans l'app :
+             sans ce provider, Shizuku ne peut ni vérifier la
+             permission ni lier le service de capture. -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:enabled="true"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

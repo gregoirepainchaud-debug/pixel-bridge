@@ -15,8 +15,8 @@ android {
         // Appareil cible unique : le Pixel 8 Pro de Grégoire (Android 14+).
         minSdk = 34
         targetSdk = 35
-        versionCode = 19
-        versionName = "0.19"
+        versionCode = 20
+        versionName = "0.20"
         // Banc d'essai : un seul appareil cible, une seule ABI.
         ndk {
             abiFilters += listOf("arm64-v8a")
@@ -55,6 +55,11 @@ android {
             isMinifyEnabled = false
         }
     }
+    // Assistant d'appel (0.20) : l'interface du service de
+    // capture Shizuku est décrite en AIDL (src/main/aidl).
+    buildFeatures {
+        aidl = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -74,6 +79,14 @@ dependencies {
     // permission CAMERA pour l'app. Version stable vérifiée
     // sur la doc officielle le 2026-11-17.
     implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0")
+    // Assistant d'appel (0.20, étape 1 — preuve de capture) :
+    // Shizuku fait rouler le service de capture sous l'identité
+    // shell (seule voie d'accès à la source VOICE_CALL sans
+    // root). api = client + Stub AIDL ; provider = le
+    // ContentProvider que le serveur Shizuku contacte dans
+    // l'app. Versions épinglées à la référence v2 validée.
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
     // Tests JVM de la machine à états du suivi de trajet
     // (voir src/test/.../gps/GpsLogiqueTest.kt).
     testImplementation("junit:junit:4.13.2")
